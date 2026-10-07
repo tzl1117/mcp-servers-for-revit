@@ -78,7 +78,7 @@ namespace RevitMCPCommandSet.Commands.ExecuteDynamicCode
             catch (Exception ex)
             {
                 ResultInfo.Success = false;
-                ResultInfo.ErrorMessage = $"执行失败: {ex.Message}";
+                ResultInfo.ErrorMessage = $"Execution failed: {ex.Message}";
             }
             finally
             {
@@ -102,7 +102,9 @@ namespace AIGeneratedCode
     {{
         public static object Execute(Document document, object[] parameters)
         {{
+            #line 1 ""snippet""
             {code}
+            #line default
         }}
     }}
 }}";
@@ -111,6 +113,8 @@ namespace AIGeneratedCode
 
             var references = AppDomain.CurrentDomain.GetAssemblies()
                 .Where(a => !a.IsDynamic && !string.IsNullOrEmpty(a.Location))
+                .GroupBy(a => a.GetName().Name, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.OrderByDescending(a => a.GetName().Version).First())
                 .Select(a => MetadataReference.CreateFromFile(a.Location))
                 .Cast<MetadataReference>()
                 .ToList();
@@ -128,10 +132,23 @@ namespace AIGeneratedCode
 
                 if (!result.Success)
                 {
-                    var errors = string.Join("\n", result.Diagnostics
+                    var errors = result.Diagnostics
                         .Where(d => d.Severity == DiagnosticSeverity.Error)
-                        .Select(d => $"Line {d.Location.GetLineSpan().StartLinePosition.Line}: {d.GetMessage()}"));
-                    throw new Exception($"代码编译错误:\n{errors}");
+                        .ToList();
+                    var compilerErrors = errors
+                        .Where(d => !d.Location.IsInSource)
+                        .Select(d => $"Compiler/reference: {d.GetMessage()}")
+                        .ToList();
+                    var codeErrors = errors
+                        .Where(d => d.Location.IsInSource)
+                        .Select(d => $"Line {d.Location.GetMappedLineSpan().StartLinePosition.Line + 1}: {d.GetMessage()}")
+                        .ToList();
+                    var errorSections = new List<string>();
+                    if (compilerErrors.Count > 0)
+                        errorSections.Add("Compiler/reference errors:\n" + string.Join("\n", compilerErrors));
+                    if (codeErrors.Count > 0)
+                        errorSections.Add("Snippet errors:\n" + string.Join("\n", codeErrors));
+                    throw new Exception("Compilation failed:\n" + string.Join("\n", errorSections));
                 }
 
                 ms.Seek(0, SeekOrigin.Begin);

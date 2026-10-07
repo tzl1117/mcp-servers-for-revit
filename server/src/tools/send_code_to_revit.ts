@@ -12,12 +12,12 @@ const transactionModeSchema = z
 export function registerSendCodeToRevitTool(server: McpServer) {
   server.tool(
     "send_code_to_revit",
-    "Send C# code to Revit for execution. The code will be inserted into a template with access to the Revit Document and parameters. Your code should be written to work within the Execute method of the template.",
+    "Send C# code to Revit for execution. The code is inserted into a method with these variables in scope: `document` (the active Autodesk.Revit.DB.Document) and `parameters` (object[] execution parameters). `doc` and `Document` are not variable names. The template imports System, System.Linq, Autodesk.Revit.DB, Autodesk.Revit.UI, and System.Collections.Generic. Return a value from the snippet, for example `return \"hi\";`. By default the snippet runs inside an automatic Revit transaction; set transactionMode to `none` when your code manages transactions itself.",
     {
       code: z
         .string()
         .describe(
-          "The C# code to execute in Revit. This code will be inserted into the Execute method of a template with access to Document and parameters."
+          "C# statements for the template method. Available variables: `document` (active Revit Document) and `parameters` (object[]). The snippet must return a value."
         ),
       parameters: z
         .array(z.string())
