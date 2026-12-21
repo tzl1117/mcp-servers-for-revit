@@ -9,7 +9,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $tag = "v$Version"
 $allowedChanges = @(
+    'plugin/Core/Application.cs',
     'plugin/Core/SocketService.cs',
+    'plugin/Configuration/ConfigurationManager.cs',
+    'plugin/UI/CommandSetSettingsPage.xaml.cs',
     'plugin/Properties/AssemblyInfo.cs',
     'scripts/release.ps1',
     'server/package.json',
