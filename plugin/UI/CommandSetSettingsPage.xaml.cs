@@ -128,7 +128,7 @@ namespace revit_mcp_plugin.UI
                                         Description = command.Description,
                                         // Use a path containing the version placeholder.
                                         AssemblyPath = dllBasePath,
-                                        Enabled = false,
+                                        Enabled = true,
                                         // Record all supported versions.
                                         SupportedRevitVersions = supportedCommandVersions.ToArray()
                                     };
@@ -147,7 +147,8 @@ namespace revit_mcp_plugin.UI
                         }
                     }
                 }
-                // 2. Load registry, update command enabled status, and clean up non-existent commands
+                // 2. Load registry, update command enabled status, and clean up non-existent commands.
+                // New commands stay enabled by default; existing commands preserve their saved state.
                 if (File.Exists(registryFilePath))
                 {
                     string registryJson = File.ReadAllText(registryFilePath);
